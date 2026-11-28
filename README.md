@@ -1,4 +1,3 @@
-
 # Bounce Break 🎮
 
 Bounce Break is a browser-based arcade game
