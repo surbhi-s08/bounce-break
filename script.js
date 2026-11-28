@@ -17,14 +17,14 @@ const launcherX = 200;
 const launcherY = 550;
 const ballRadius = 8;
 
-const blockWidth = 70;
+const blockWidth = 90;
 const blockHeight = 50;
 const bottomLine = 500;
 
 // Ball system
 let balls = [];
 
-let ballSpeed = 4;
+let ballSpeed = 10;
 let shotSpeedX = 1;
 let shotSpeedY = 8;
 
@@ -690,16 +690,18 @@ startButton.addEventListener("click", function() {
     ballCount = 30;
 
     // Reset level progress
-currentLevel = 1;
 levelHits = 0;
-levelTarget = 90;
 levelCompleted = false;
+
+document.getElementById("levelCompleteScreen").style.display = "none";
+
+updateLevelProgress();
 
 updateLevelProgress();
 
     balls = [];
 
-    shotSpeedX = 0;
+    shotSpeedX = 5;
     shotSpeedY = 0;
 
     isDraggingAim = false;
@@ -729,3 +731,18 @@ updateLevelProgress();
 drawGame();
 
 gameLoop();
+
+document.getElementById("nextLevelButton").addEventListener("click", function () {
+
+    currentLevel = 2;
+    levelHits = 0;
+    levelTarget = 200;
+    levelCompleted = false;
+
+    updateLevelProgress();
+
+    document.getElementById("levelCompleteScreen").style.display = "none";
+
+    document.getElementById("startButton").click();
+
+});
