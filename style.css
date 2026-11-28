@@ -8,11 +8,9 @@ body {
 }
 
 .game-container {
-    width: 100%;
-    max-width: 450px;
-    margin: 20px auto;
+    position: relative;
 }
-
+   
 h1 {
     color: #38bdf8;
 }
@@ -45,3 +43,68 @@ button {
 button:hover {
     background-color: #7dd3fc;
 }
+
+#levelInfo {
+    color: white;
+    text-align: center;
+    margin: 10px 0;
+}
+
+#levelInfo h3 {
+    color: #38bdf8;
+    margin: 5px 0;
+}
+
+#levelInfo p {
+    font-size: 14px;
+    margin: 5px 0;
+}
+
+#progressContainer {
+    width: 200px;
+    height: 8px;
+    background: #334155;
+    border-radius: 10px;
+    margin: 8px auto;
+    overflow: hidden;
+}
+
+#progressBar {
+    width: 0%;
+    height: 100%;
+    background: #22c55e;
+    border-radius: 10px;
+    transition: width 0.2s ease;
+}
+
+#levelCompleteScreen {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #16213e;
+    color: white;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+    width: 250px;
+    z-index: 10;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+}
+
+#levelCompleteScreen h2 {
+    color: #00ffcc;
+    margin-bottom: 10px;
+}
+
+#levelCompleteScreen button {
+    background: #00ffcc;
+    color: #16213e;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+

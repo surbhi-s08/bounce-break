@@ -7,6 +7,11 @@ const startButton = document.getElementById("startButton");
 // Game variables
 let score = 0;
 let ballCount = 30;
+// Level system
+let currentLevel = 1;
+let levelHits = 0;
+let levelTarget = 90;
+let levelCompleted = false;
 
 const launcherX = 200;
 const launcherY = 550;
@@ -276,6 +281,43 @@ function drawGame() {
 }
 
 
+function updateLevelProgress() {
+
+    const levelName = document.getElementById("levelName");
+    const levelProgress = document.getElementById("levelProgress");
+    const progressBar = document.getElementById("progressBar");
+
+    // Update level name
+    levelName.textContent = "Level " + currentLevel;
+
+    // Update hit count
+    levelProgress.textContent =
+        levelHits + " / " + levelTarget;
+
+    // Calculate progress percentage
+    let percentage =
+        (levelHits / levelTarget) * 100;
+
+    if (percentage > 100) {
+        percentage = 100;
+    }
+
+    // Update progress bar
+    progressBar.style.width = percentage + "%";
+
+    // Check level completion
+    if (levelHits >= levelTarget) {
+
+        levelCompleted = true;
+        document.getElementById("levelCompleteScreen").style.display = "block";
+
+        levelName.textContent =
+            "Level " + currentLevel + " Completed!";
+    }
+}
+
+
+
 // Get mouse or touch position
 function getPointerPosition(event) {
 
@@ -416,6 +458,12 @@ function checkBlockCollision(ball, previousX, previousY) {
             score++;
 
             document.getElementById("score").textContent = score;
+
+            // Increase level progress
+if (!levelCompleted) {
+    levelHits++;
+    updateLevelProgress();
+}
 
             // Hit from top
             if (previousY + ballRadius <= block.y) {
@@ -641,6 +689,14 @@ startButton.addEventListener("click", function() {
     score = 0;
     ballCount = 30;
 
+    // Reset level progress
+currentLevel = 1;
+levelHits = 0;
+levelTarget = 90;
+levelCompleted = false;
+
+updateLevelProgress();
+
     balls = [];
 
     shotSpeedX = 0;
@@ -667,6 +723,8 @@ startButton.addEventListener("click", function() {
 
 // Initial setup
 createBlocks();
+
+updateLevelProgress();
 
 drawGame();
 
