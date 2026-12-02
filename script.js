@@ -41,6 +41,9 @@ let score = 0;
 let ballCount = 30;
 let permanentBallCount = 30;
 let halfwayRewardGiven = false;
+let showBallReward = false;
+let ballRewardText = "+5 BALLS";
+let ballRewardTimer = 0;
 
 let currentLevel = 1;
 let completedLevels = [];
@@ -267,6 +270,33 @@ function drawLauncher() {
         launcherX,
         launcherY + 25
     );
+}
+
+// Draw extra ball reward popup
+function drawBallReward() {
+    if (!showBallReward) {
+        return;
+    }
+
+    ctx.save();
+
+    ctx.fillStyle = "#22c55e";
+    ctx.font = "bold 16px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        ballRewardText,
+        GAME_WIDTH / 2,
+        launcherY - 30
+    );
+
+    ctx.restore();
+
+    ballRewardTimer--;
+
+    if (ballRewardTimer <= 0) {
+        showBallReward = false;
+    }
 }
 
 
@@ -511,9 +541,13 @@ if (
     levelHits >= levelTarget * 0.5
 ) {
     permanentBallCount += 5;
-    ballCount = permanentBallCount;
+ballCount = permanentBallCount;
 
-    halfwayRewardGiven = true;
+halfwayRewardGiven = true;
+
+// Show +5 balls popup
+showBallReward = true;
+ballRewardTimer = 90;
 }
 
 updateLevelProgress();
@@ -719,6 +753,7 @@ function drawGame() {
     drawAimLine();
     drawLauncher();
     drawBalls();
+    drawBallReward();
 
     if (gameOver) {
         drawGameOver();
