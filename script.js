@@ -3,88 +3,175 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const startButton = document.getElementById("startButton");
+const nextLevelButton = document.getElementById("nextLevelButton");
+
+const scoreElement = document.getElementById("score");
+const levelName = document.getElementById("levelName");
+const levelProgress = document.getElementById("levelProgress");
+const progressBar = document.getElementById("progressBar");
+const levelCompleteScreen = document.getElementById("levelCompleteScreen");
+
+// Game settings
+const GAME_WIDTH = 400;
+const GAME_HEIGHT = 600;
+
+canvas.width = GAME_WIDTH;
+canvas.height = GAME_HEIGHT;
+
+const COLUMNS = 8;
+const CELL_SIZE = GAME_WIDTH / COLUMNS;
+
+const blockWidth = CELL_SIZE;
+const blockHeight = CELL_SIZE;
+
+const launcherX = GAME_WIDTH / 2;
+const launcherY = 550;
+const ballRadius = 8;
+
+const bottomLine = 500;
+
+const LEVEL_TARGET = 1000;
+const MIN_BLOCK_VALUE = 20;
+const MAX_BLOCK_VALUE = 50 ;
 
 // Game variables
 let score = 0;
 let ballCount = 30;
-// Level system
 let currentLevel = 1;
+let completedLevels = [];
 let levelHits = 0;
-let levelTarget = 90;
+let levelTarget = LEVEL_TARGET * Math.pow(2, currentLevel - 1);
+// Get maximum block value according to level
+function getMaxBlockValue(level) {
+    return 50 + Math.floor((level - 1) / 5) * 50;
+}
 let levelCompleted = false;
 
-const launcherX = 200;
-const launcherY = 550;
-const ballRadius = 8;
-
-const blockWidth = 90;
-const blockHeight = 50;
-const bottomLine = 500;
-
-// Ball system
+let blocks = [];
 let balls = [];
+let blockQueue = [];
 
-let ballSpeed = 10;
-let shotSpeedX = 1;
-let shotSpeedY = 8;
+let ballSpeed = 5;
+let shotSpeedX = 0;
+let shotSpeedY = 0;
 
-// Game states
 let gameStarted = false;
 let gameOver = false;
+
 let isDraggingAim = false;
 let isVolleyActive = false;
 
-// Aiming
 let aimX = launcherX;
 let aimY = launcherY - 100;
 
-// Volley system
 let ballsLaunched = 0;
 let launchTimer = 0;
 
-// Launch a new ball every 3 frames
 const launchGap = 6;
 
-// Blocks
-let blocks = [];
 
+// Generate one block's value
+function generateBlockValue() {
+    const units =
+        1 + Math.floor(Math.random() * (MAX_BLOCK_VALUE / MIN_BLOCK_VALUE));
 
-// Create initial blocks
-function createBlocks() {
-
-    blocks = [];
-
-    const initialHealth = [30, 20, 15, 25];
-
-    for (let i = 0; i < 4; i++) {
-
-        blocks.push({
-            x: 40 + i * 80,
-            y: 50,
-            width: blockWidth,
-            height: blockHeight,
-            health: initialHealth[i]
-        });
-    }
+    return units * MIN_BLOCK_VALUE;
 }
 
 
-// Create new row of blocks
-function createNewRow() {
 
-    for (let i = 0; i < 4; i++) {
+function generateBlockValues() {
+    const maxBlockValue = getMaxBlockValue(currentLevel);
+const maxUnits = Math.floor(maxBlockValue / MIN_BLOCK_VALUE);
 
-        // Leave some spaces empty
-        if (Math.random() < 0.25) {
-            continue;
+const targetUnits = levelTarget / MIN_BLOCK_VALUE;
+
+const blockCount = Math.max(
+    16,
+    Math.ceil(targetUnits / maxUnits)
+);
+    // Start with 16 blocks, each worth 20
+    const values = Array(blockCount).fill(1);
+
+    // Total units needed: 1000 / 20 = 50
+    // Already have 16 units, so add 34 more
+let remainingUnits = targetUnits - blockCount;
+    while (remainingUnits > 0) {
+        const availableIndexes = [];
+
+        for (let i = 0; i < values.length; i++) {
+            if (values[i] < maxUnits) {
+                availableIndexes.push(i);
+            }
         }
 
-        const health = Math.floor(
-            Math.random() * 6 + 3
-        ) * 5;
+        if (availableIndexes.length === 0) {
+            break;
+        }
+
+        const randomIndex =
+            availableIndexes[
+                Math.floor(Math.random() * availableIndexes.length)
+            ];
+
+        values[randomIndex]++;
+        remainingUnits--;
+    }
+
+    // Each block value is 20 to 100
+    // Total of all block values = exactly 1000
+    return values.map(function(value) {
+        return value * 20;
+    });
+}
+
+
+function createBlocks() {
+    blocks = [];
+
+    // Generate all 16 block values and keep them in a queue
+    blockQueue = generateBlockValues();
+
+    // Shuffle the queue
+    for (let i = blockQueue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [blockQueue[i], blockQueue[j]] =
+            [blockQueue[j], blockQueue[i]];
+    }
+
+    // Show only 2 to 4 blocks initially
+    spawnNewBlocks();
+}
+
+
+function spawnNewBlocks() {
+    const availableColumns = [];
+
+    for (let column = 0; column < COLUMNS; column++) {
+        availableColumns.push(column);
+    }
+
+    // Add only 2 to 4 blocks at a time
+    const blockCount = Math.min(
+        2 + Math.floor(Math.random() * 3),
+        blockQueue.length
+    );
+
+    for (let i = 0; i < blockCount; i++) {
+        if (blockQueue.length === 0) {
+            break;
+        }
+
+        const randomIndex =
+            Math.floor(Math.random() * availableColumns.length);
+
+        const column = availableColumns.splice(randomIndex, 1)[0];
+
+        const health = blockQueue.shift();
 
         blocks.push({
-            x: 40 + i * 80,
+            x: column * CELL_SIZE,
             y: 50,
             width: blockWidth,
             height: blockHeight,
@@ -94,26 +181,27 @@ function createNewRow() {
 }
 
 
+
 // Draw blocks
 function drawBlocks() {
-
     blocks.forEach(function(block) {
-
         if (block.health <= 0) {
             return;
         }
 
+        const gap = 2;
+
         ctx.fillStyle = "#f97316";
 
         ctx.fillRect(
-            block.x,
-            block.y,
-            block.width,
-            block.height
+            block.x + gap,
+            block.y + gap,
+            block.width - gap * 2,
+            block.height - gap * 2
         );
 
         ctx.fillStyle = "white";
-        ctx.font = "20px Arial";
+        ctx.font = "bold 18px Arial";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
@@ -126,11 +214,9 @@ function drawBlocks() {
 }
 
 
-// Draw all moving balls
+// Draw balls
 function drawBalls() {
-
     balls.forEach(function(ball) {
-
         ctx.beginPath();
 
         ctx.arc(
@@ -151,7 +237,6 @@ function drawBalls() {
 
 // Draw launcher
 function drawLauncher() {
-
     ctx.beginPath();
 
     ctx.arc(
@@ -167,7 +252,6 @@ function drawLauncher() {
 
     ctx.closePath();
 
-    // Ball count below launcher
     ctx.fillStyle = "white";
     ctx.font = "12px Arial";
     ctx.textAlign = "center";
@@ -182,11 +266,11 @@ function drawLauncher() {
 
 // Draw aiming line
 function drawAimLine() {
-
     if (
         !gameStarted ||
+        gameOver ||
         isVolleyActive ||
-        gameOver
+        levelCompleted
     ) {
         return;
     }
@@ -198,129 +282,85 @@ function drawAimLine() {
 
     ctx.strokeStyle = "#94a3b8";
     ctx.lineWidth = 2;
-
     ctx.setLineDash([5, 5]);
 
     ctx.stroke();
 
     ctx.setLineDash([]);
-
     ctx.closePath();
 }
 
 
 // Draw bottom line
 function drawBottomLine() {
-
     ctx.beginPath();
 
     ctx.moveTo(0, bottomLine);
-    ctx.lineTo(canvas.width, bottomLine);
+    ctx.lineTo(GAME_WIDTH, bottomLine);
 
     ctx.strokeStyle = "#ef4444";
     ctx.lineWidth = 2;
 
     ctx.stroke();
-
     ctx.closePath();
 }
 
 
-// Draw game over screen
-function drawGameOver() {
-
-    ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    ctx.fillStyle = "#ef4444";
-    ctx.font = "bold 36px Arial";
-    ctx.textAlign = "center";
-
-    ctx.fillText(
-        "GAME OVER",
-        canvas.width / 2,
-        canvas.height / 2 - 20
-    );
-
-    ctx.fillStyle = "white";
-    ctx.font = "20px Arial";
-
-    ctx.fillText(
-        "Score: " + score,
-        canvas.width / 2,
-        canvas.height / 2 + 25
-    );
-}
-
-
-// Draw game
-function drawGame() {
-
-    ctx.clearRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    drawBlocks();
-    drawBottomLine();
-    drawAimLine();
-    drawLauncher();
-    drawBalls();
-
-    if (gameOver) {
-        drawGameOver();
-    }
-}
-
-
+// Update level progress
 function updateLevelProgress() {
-
-    const levelName = document.getElementById("levelName");
-    const levelProgress = document.getElementById("levelProgress");
-    const progressBar = document.getElementById("progressBar");
-
-    // Update level name
-    levelName.textContent = "Level " + currentLevel;
-
-    // Update hit count
-    levelProgress.textContent =
-        levelHits + " / " + levelTarget;
-
-    // Calculate progress percentage
-    let percentage =
-        (levelHits / levelTarget) * 100;
-
-    if (percentage > 100) {
-        percentage = 100;
+    if (levelName) {
+        levelName.textContent = "Level " + currentLevel;
     }
 
-    // Update progress bar
-    progressBar.style.width = percentage + "%";
+    if (levelProgress) {
+        levelProgress.textContent =
+            levelHits + " / " + levelTarget;
+    }
 
-    // Check level completion
-    if (levelHits >= levelTarget) {
+    if (progressBar) {
+        const percentage =
+            Math.min((levelHits / levelTarget) * 100, 100);
 
-        levelCompleted = true;
-        document.getElementById("levelCompleteScreen").style.display = "block";
+        progressBar.style.width = percentage + "%";
+    }
 
+    if (levelHits >= levelTarget && !levelCompleted) {
+        completeLevel();
+    }
+}
+
+
+// Complete level
+function completeLevel() {
+    if (levelCompleted) {
+        return;
+    }
+
+    levelCompleted = true;
+    // Remove all blocks when level is completed
+blocks = [];
+blockQueue = [];
+
+    isVolleyActive = false;
+    isDraggingAim = false;
+
+    balls = [];
+
+    if (levelCompleteScreen) {
+        levelCompleteScreen.style.display = "block";
+    }
+
+    if (levelName) {
         levelName.textContent =
             "Level " + currentLevel + " Completed!";
     }
+
+    drawGame();
 }
 
 
-
-// Get mouse or touch position
+// Get pointer position
 function getPointerPosition(event) {
-
     const rect = canvas.getBoundingClientRect();
 
     const scaleX = canvas.width / rect.width;
@@ -335,11 +375,11 @@ function getPointerPosition(event) {
 
 // Start aiming
 canvas.addEventListener("pointerdown", function(event) {
-
     if (
         !gameStarted ||
         gameOver ||
-        isVolleyActive
+        isVolleyActive ||
+        levelCompleted
     ) {
         return;
     }
@@ -359,7 +399,6 @@ canvas.addEventListener("pointerdown", function(event) {
 
 // Move aiming line
 canvas.addEventListener("pointermove", function(event) {
-
     if (!isDraggingAim) {
         return;
     }
@@ -375,7 +414,6 @@ canvas.addEventListener("pointermove", function(event) {
 
 // Shoot balls
 canvas.addEventListener("pointerup", function(event) {
-
     if (!isDraggingAim) {
         return;
     }
@@ -387,44 +425,44 @@ canvas.addEventListener("pointerup", function(event) {
     const dx = position.x - launcherX;
     const dy = position.y - launcherY;
 
-    // Shoot only upward
-    if (dy >= -10) {
+    // Shoot upward only
+if (dy >= -10) {
+    console.log("Launch blocked. dy:", dy);
+    drawGame();
+    return;
+}
+
+console.log("Launch allowed. dy:", dy);
+
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance === 0) {
         drawGame();
         return;
     }
 
-    const distance = Math.sqrt(
-        dx * dx + dy * dy
-    );
-
     shotSpeedX = (dx / distance) * ballSpeed;
     shotSpeedY = (dy / distance) * ballSpeed;
 
-    // Start volley
     isVolleyActive = true;
 
     balls = [];
-
     ballsLaunched = 0;
     launchTimer = 0;
 
-    // Launch the first ball immediately
     launchBall();
 });
 
 
 // Launch one ball
 function launchBall() {
-
     if (ballsLaunched >= ballCount) {
         return;
     }
 
     balls.push({
-
         x: launcherX,
         y: launcherY,
-
         vx: shotSpeedX,
         vy: shotSpeedY
     });
@@ -433,132 +471,107 @@ function launchBall() {
 }
 
 
-// Check collision between ball and blocks
+// Block collision
 function checkBlockCollision(ball, previousX, previousY) {
-
     for (let i = 0; i < blocks.length; i++) {
-
         const block = blocks[i];
 
         if (block.health <= 0) {
             continue;
         }
 
-        if (
+        const collision =
             ball.x + ballRadius > block.x &&
             ball.x - ballRadius < block.x + block.width &&
             ball.y + ballRadius > block.y &&
-            ball.y - ballRadius < block.y + block.height
-        ) {
+            ball.y - ballRadius < block.y + block.height;
 
-            // Reduce block health
-            block.health--;
-
-            // Increase score
-            score++;
-
-            document.getElementById("score").textContent = score;
-
-            // Increase level progress
-if (!levelCompleted) {
-    levelHits++;
-    updateLevelProgress();
-}
-
-            // Hit from top
-            if (previousY + ballRadius <= block.y) {
-
-                ball.vy *= -1;
-
-                ball.y = block.y - ballRadius;
-
-            // Hit from bottom
-            } else if (
-                previousY - ballRadius >= block.y + block.height
-            ) {
-
-                ball.vy *= -1;
-
-                ball.y =
-                    block.y + block.height + ballRadius;
-
-            // Hit from left
-            } else if (
-                previousX + ballRadius <= block.x
-            ) {
-
-                ball.vx *= -1;
-
-                ball.x = block.x - ballRadius;
-
-            // Hit from right
-            } else if (
-                previousX - ballRadius >= block.x + block.width
-            ) {
-
-                ball.vx *= -1;
-
-                ball.x =
-                    block.x + block.width + ballRadius;
-
-            } else {
-
-                ball.vy *= -1;
-            }
-
-            break;
+        if (!collision) {
+            continue;
         }
+
+        // Damage block
+        block.health--;
+
+        score++;
+
+        if (scoreElement) {
+            scoreElement.textContent = score;
+        }
+
+        levelHits++;
+
+        updateLevelProgress();
+
+        // Bounce from top
+        if (previousY + ballRadius <= block.y) {
+            ball.vy *= -1;
+            ball.y = block.y - ballRadius;
+        }
+
+        // Bounce from bottom
+        else if (
+            previousY - ballRadius >=
+            block.y + block.height
+        ) {
+            ball.vy *= -1;
+            ball.y = block.y + block.height + ballRadius;
+        }
+
+        // Bounce from left
+        else if (previousX + ballRadius <= block.x) {
+            ball.vx *= -1;
+            ball.x = block.x - ballRadius;
+        }
+
+        // Bounce from right
+        else if (
+            previousX - ballRadius >=
+            block.x + block.width
+        ) {
+            ball.vx *= -1;
+            ball.x = block.x + block.width + ballRadius;
+        }
+
+        else {
+            ball.vy *= -1;
+        }
+
+        break;
     }
 }
 
 
 // Update one ball
 function updateOneBall(ball) {
-
     const previousX = ball.x;
     const previousY = ball.y;
 
-    // Move ball
     ball.x += ball.vx;
     ball.y += ball.vy;
 
     // Left wall
     if (ball.x <= ballRadius) {
-
         ball.x = ballRadius;
-
         ball.vx *= -1;
     }
 
     // Right wall
-    if (ball.x >= canvas.width - ballRadius) {
-
-        ball.x = canvas.width - ballRadius;
-
+    if (ball.x >= GAME_WIDTH - ballRadius) {
+        ball.x = GAME_WIDTH - ballRadius;
         ball.vx *= -1;
     }
 
     // Top wall
     if (ball.y <= ballRadius) {
-
         ball.y = ballRadius;
-
         ball.vy *= -1;
     }
 
-    // Block collision
-    checkBlockCollision(
-        ball,
-        previousX,
-        previousY
-    );
+    checkBlockCollision(ball, previousX, previousY);
 
     // Ball returns to launcher
-    if (
-        ball.y >= launcherY &&
-        ball.vy > 0
-    ) {
-
+    if (ball.y >= launcherY && ball.vy > 0) {
         return true;
     }
 
@@ -566,42 +579,63 @@ function updateOneBall(ball) {
 }
 
 
+// Update all balls
+
+function updateBalls() {
+    for (let i = balls.length - 1; i >= 0; i--) {
+
+        // Remove invalid ball entries
+        if (!balls[i]) {
+            balls.splice(i, 1);
+            continue;
+        }
+
+        const returned = updateOneBall(balls[i]);
+
+        if (returned) {
+            balls.splice(i, 1);
+        }
+    }
+}
+
+
 // Move blocks down
 function moveBlocksDown() {
-
     blocks.forEach(function(block) {
-
-        block.y += blockHeight + 10;
+        if (block.health > 0) {
+            block.y += blockHeight + 10;
+        }
     });
 
-    // Add new row
-    createNewRow();
-
-    // Check bottom line
+    // Check if blocks reached bottom
     for (let i = 0; i < blocks.length; i++) {
-
         const block = blocks[i];
 
         if (
             block.health > 0 &&
             block.y + block.height >= bottomLine
         ) {
-
             endGame();
             return;
         }
+    }
+
+    // Add only a few new blocks after moving existing blocks
+    if (!gameOver && !levelCompleted) {
+        spawnNewBlocks();
     }
 }
 
 
 // Finish volley
 function finishVolley() {
-
     isVolleyActive = false;
-
     balls = [];
 
-    // Move blocks only once after all balls return
+    if (levelCompleted) {
+        return;
+    }
+
     moveBlocksDown();
 
     drawGame();
@@ -610,11 +644,11 @@ function finishVolley() {
 
 // End game
 function endGame() {
-
     gameOver = true;
     gameStarted = false;
 
     isVolleyActive = false;
+    isDraggingAim = false;
 
     balls = [];
 
@@ -624,84 +658,71 @@ function endGame() {
 }
 
 
-// Update all balls
-function updateBalls() {
+// Draw game over screen
+function drawGameOver() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
 
-    // Update every ball currently on screen
-    for (let i = balls.length - 1; i >= 0; i--) {
+    ctx.fillRect(
+        0,
+        0,
+        GAME_WIDTH,
+        GAME_HEIGHT
+    );
 
-        const ball = balls[i];
+    ctx.fillStyle = "#ef4444";
+    ctx.font = "bold 36px Arial";
+    ctx.textAlign = "center";
 
-        const returned = updateOneBall(ball);
+    ctx.fillText(
+        "GAME OVER",
+        GAME_WIDTH / 2,
+        GAME_HEIGHT / 2 - 20
+    );
 
-        // Remove returned ball
-        if (returned) {
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
 
-            balls.splice(i, 1);
-        }
+    ctx.fillText(
+        "Score: " + score,
+        GAME_WIDTH / 2,
+        GAME_HEIGHT / 2 + 25
+    );
+}
+
+
+// Draw game
+function drawGame() {
+    ctx.clearRect(
+        0,
+        0,
+        GAME_WIDTH,
+        GAME_HEIGHT
+    );
+
+    drawBlocks();
+    drawBottomLine();
+    drawAimLine();
+    drawLauncher();
+    drawBalls();
+
+    if (gameOver) {
+        drawGameOver();
     }
 }
 
 
-// Game animation
-function gameLoop() {
-
-    if (gameStarted && !gameOver) {
-
-        // Move all balls
-        updateBalls();
-
-        if (isVolleyActive) {
-
-            // Launch remaining balls quickly
-            if (ballsLaunched < ballCount) {
-
-                launchTimer++;
-
-                if (launchTimer >= launchGap) {
-
-                    launchTimer = 0;
-
-                    launchBall();
-                }
-            }
-
-            // All balls launched and returned
-            if (
-                ballsLaunched >= ballCount &&
-                balls.length === 0
-            ) {
-
-                finishVolley();
-            }
-        }
-    }
-
-    drawGame();
-
-    requestAnimationFrame(gameLoop);
-}
-
-
-// Start or restart game
-startButton.addEventListener("click", function() {
-
+// Reset game
+function resetGame() {
     score = 0;
     ballCount = 30;
 
-    // Reset level progress
-levelHits = 0;
-levelCompleted = false;
-
-document.getElementById("levelCompleteScreen").style.display = "none";
-
-updateLevelProgress();
-
-updateLevelProgress();
+    levelHits = 0;
+    levelTarget = LEVEL_TARGET * Math.pow(2, currentLevel - 1);
+    levelCompleted = false;
 
     balls = [];
 
-    shotSpeedX = 5;
+    shotSpeedX = 0;
     shotSpeedY = 0;
 
     isDraggingAim = false;
@@ -713,36 +734,80 @@ updateLevelProgress();
     gameOver = false;
     gameStarted = true;
 
-    createBlocks();
+    aimX = launcherX;
+    aimY = launcherY - 100;
 
-    document.getElementById("score").textContent = score;
+    if (scoreElement) {
+        scoreElement.textContent = score;
+    }
+
+    if (levelCompleteScreen) {
+        levelCompleteScreen.style.display = "none";
+    }
 
     startButton.textContent = "Game Started";
 
+    createBlocks();
+    updateLevelProgress();
     drawGame();
+}
+
+
+// Start or restart current level
+startButton.addEventListener("click", function() {
+    resetGame();
 });
+
+
+
+
+// Next level
+if (nextLevelButton) {
+    nextLevelButton.addEventListener("click", function() {
+        if (!levelCompleted) {
+            return;
+        }
+
+        currentLevel++;
+
+        resetGame();
+    });
+}
 
 
 // Initial setup
 createBlocks();
-
 updateLevelProgress();
-
 drawGame();
 
+
+// Game animation loop
+function gameLoop() {
+    if (gameStarted && !gameOver && !levelCompleted) {
+        updateBalls();
+
+        if (isVolleyActive) {
+            if (ballsLaunched < ballCount) {
+                launchTimer++;
+
+                if (launchTimer >= launchGap) {
+                    launchTimer = 0;
+                    launchBall();
+                }
+            }
+
+            if (
+                ballsLaunched >= ballCount &&
+                balls.length === 0
+            ) {
+                finishVolley();
+            }
+        }
+    }
+
+    drawGame();
+
+    requestAnimationFrame(gameLoop);
+}
+
 gameLoop();
-
-document.getElementById("nextLevelButton").addEventListener("click", function () {
-
-    currentLevel = 2;
-    levelHits = 0;
-    levelTarget = 200;
-    levelCompleted = false;
-
-    updateLevelProgress();
-
-    document.getElementById("levelCompleteScreen").style.display = "none";
-
-    document.getElementById("startButton").click();
-
-});

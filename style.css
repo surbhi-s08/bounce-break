@@ -108,3 +108,180 @@ button:hover {
     cursor: pointer;
 }
 
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+}
+
+/* Game box - screen full width nahi */
+.game-container {
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+/* Game canvas - box ki poori width */
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+}
+
+/* Laptop screen par game ko fit karna */
+.game-container {
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+    padding: 0 8px;
+    box-sizing: border-box;
+}
+
+/* Game canvas */
+#gameCanvas {
+    display: block;
+    width: auto;
+    height: min(58vh, 600px);
+    max-width: 100%;
+    aspect-ratio: 2 / 3;
+    margin: 8px auto;
+}
+
+/* Title spacing */
+h1 {
+    margin: 8px 0;
+    font-size: 28px;
+}
+
+/* Score and game information */
+.game-info {
+    margin: 4px 0;
+    font-size: 16px;
+}
+
+/* Level information */
+#levelInfo {
+    margin: 5px 0;
+}
+
+#levelInfo h3 {
+    margin: 3px 0;
+    font-size: 18px;
+}
+
+#levelInfo p {
+    margin: 3px 0;
+    font-size: 13px;
+}
+
+/* Progress bar */
+#progressContainer {
+    margin: 5px auto;
+}
+
+/* Start button */
+#startButton {
+    margin: 5px auto 10px;
+    padding: 10px 24px;
+    font-size: 15px;
+}
+
+/* Short laptop screens */
+@media (max-height: 800px) {
+    h1 {
+        font-size: 24px;
+        margin: 5px 0;
+    }
+
+    #gameCanvas {
+        height: 52vh;
+        margin: 5px auto;
+    }
+
+    #levelInfo {
+        margin: 3px 0;
+    }
+
+    #startButton {
+        padding: 8px 20px;
+        margin: 3px auto 6px;
+    }
+}
+
+.game-container {
+    width: 100%;
+    max-width: 450px;
+    margin: 0 auto;
+    padding: 0 5px;
+    box-sizing: border-box;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 400px;
+    aspect-ratio: 2 / 3;
+    margin: 5px auto;
+}
+
+h1 {
+    font-size: 26px;
+    margin: 5px 0;
+}
+
+.game-info {
+    font-size: 16px;
+    margin: 3px 0;
+}
+
+#levelInfo {
+    margin: 4px 0;
+}
+
+#levelInfo h3 {
+    font-size: 18px;
+    margin: 3px 0;
+}
+
+#levelInfo p {
+    font-size: 13px;
+    margin: 3px 0;
+}
+
+#progressContainer {
+    margin: 5px auto;
+}
+
+#startButton {
+    padding: 10px 25px;
+    margin: 5px auto;
+    font-size: 16px;
+}
+
+/* Short laptop screen */
+@media (max-height: 800px) {
+    h1 {
+        margin: 2px 0;
+        font-size: 23px;
+    }
+
+    #gameCanvas {
+        max-width: 360px;
+        margin: 3px auto;
+    }
+
+    #levelInfo {
+        margin: 2px 0;
+    }
+
+    #startButton {
+        margin: 3px auto;
+        padding: 8px 22px;
+    }
+}
+
