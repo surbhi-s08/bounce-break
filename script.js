@@ -79,6 +79,135 @@ let launchTimer = 0;
 const launchGap = 6;
 
 
+// ===== SOUND EFFECTS =====
+
+let audioContext;
+let lastHitSoundTime = 0;
+
+// Start audio after user interaction
+function unlockAudio() {
+    if (!audioContext) {
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        audioContext = new AudioContextClass();
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+}
+
+// Play individual notes
+function playNote(frequency, startTime, duration, volume = 0.12) {
+    if (!audioContext) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(frequency, startTime);
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.exponentialRampToValueAtTime(
+        volume, startTime + 0.01
+    );
+    gain.gain.exponentialRampToValueAtTime(
+        0.001, startTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start(startTime);
+    oscillator.stop(startTime + duration);
+}
+
+// 1. Ball hits a block
+function playBallHitSound() {
+    if (!audioContext) return;
+
+    const now = audioContext.currentTime;
+
+    // Avoid too many overlapping hit sounds
+    if (now - lastHitSoundTime < 0.06) return;
+
+    lastHitSoundTime = now;
+
+    playNote(500, now, 0.08, 0.08);
+}
+
+// 2. Extra balls reward
+function playExtraBallsSound() {
+    if (!audioContext) return;
+
+    const now = audioContext.currentTime;
+
+    playNote(600, now, 0.15);
+    playNote(800, now + 0.12, 0.15);
+    playNote(1100, now + 0.24, 0.25);
+}
+
+// Applause-style noise burst
+function playClap(startTime) {
+    if (!audioContext) return;
+
+    const bufferSize = Math.floor(audioContext.sampleRate * 0.12);
+    const buffer = audioContext.createBuffer(
+        1, bufferSize, audioContext.sampleRate
+    );
+
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) *
+            Math.pow(1 - i / bufferSize, 2);
+    }
+
+    const source = audioContext.createBufferSource();
+    const filter = audioContext.createBiquadFilter();
+    const gain = audioContext.createGain();
+
+    source.buffer = buffer;
+
+    filter.type = "highpass";
+    filter.frequency.value = 700;
+
+    gain.gain.setValueAtTime(0.15, startTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001, startTime + 0.12
+    );
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioContext.destination);
+
+    source.start(startTime);
+    source.stop(startTime + 0.12);
+}
+
+// 3. Level completed
+function playLevelCompleteSound() {
+    if (!audioContext) return;
+
+    const now = audioContext.currentTime;
+
+    // Victory melody
+    playNote(523, now, 0.35);
+    playNote(659, now + 0.15, 0.35);
+    playNote(784, now + 0.30, 0.45);
+    playNote(1046, now + 0.50, 0.65);
+
+    // Short applause
+    for (let i = 0; i < 7; i++) {
+        playClap(now + 0.65 + i * 0.13);
+    }
+}
+
+
+
 // Generate one block's value
 function generateBlockValue() {
     const units =
@@ -232,8 +361,7 @@ function drawBlocks() {
         "#f3b312", // Yellow
         "#f745a1", // Pink
         "#8d6fea", // Purple
-        "#f9662c", // Red
-        "#2ca494"  // Teal
+        "#bd1111" // Red
     ];
 
     blocks.forEach(function(block, index) {
@@ -330,7 +458,7 @@ function drawBallReward() {
 
     ctx.save();
 
-    ctx.fillStyle = "#22c55e";
+    ctx.fillStyle = "#ffffff";
     ctx.font = "bold 16px Arial";
     ctx.textAlign = "center";
 
@@ -423,6 +551,7 @@ function completeLevel() {
     }
 
     levelCompleted = true;
+    playLevelCompleteSound();
     // Remove all blocks when level is completed
 blocks = [];
 blockQueue = [];
@@ -578,6 +707,7 @@ function checkBlockCollision(ball, previousX, previousY) {
 
         // Damage block
         block.health--;
+        playBallHitSound();
 
         score++;
 
@@ -598,6 +728,7 @@ halfwayRewardGiven = true;
 // Show +5 balls popup
 showBallReward = true;
 ballRewardTimer = 90;
+playExtraBallsSound();
 }
 
 updateLevelProgress();
@@ -855,6 +986,7 @@ halfwayRewardGiven = false;
 
 // Start or restart current level
 startButton.addEventListener("click", function() {
+    unlockAudio();
     resetGame();
 });
 
