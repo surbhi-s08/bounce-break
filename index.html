@@ -10,7 +10,8 @@
 </head>
 <body>
 
-    <div class="game-container">
+    <div class="game-container" id="gameContainer">
+        <button id="logoutButton">Logout</button>
 
         <h1>Bounce Break</h1>
 
@@ -46,7 +47,22 @@
 
     </div>
 
-    <script src="script.js"></script>
+    <script type="module" src="script.js"></script>
 
 </body>
+
+<div id="loginScreen">
+    <h1>Bounce Break</h1>
+    <p>Welcome! Ready to play?</p>
+
+    <button id="googleLoginButton">
+        Continue with Google
+    </button>
+
+    <button id="guestLoginButton">
+        Continue as Guest
+    </button>
+
+    <p id="loginMessage"></p>
+</div>
 </html>

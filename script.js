@@ -1,4 +1,38 @@
 
+// ===== FIREBASE SETUP =====
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup ,
+    signOut 
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCo5mkrSafXn-343GFae8Pct3YPTp3_pAk",
+    authDomain: "bounce-break-b936e.firebaseapp.com",
+    projectId: "bounce-break-b936e",
+    storageBucket: "bounce-break-b936e.firebasestorage.app",
+    messagingSenderId: "482772992157",
+    appId: "1:482772992157:web:d48a7aa4dbbc5d758d9474"
+};
+
+const app = initializeApp(firebaseConfig);
+
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const googleProvider = new GoogleAuthProvider();
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -47,6 +81,161 @@ let ballRewardTimer = 0;
 
 let currentLevel = 1;
 let completedLevels = [];
+
+
+// ===== LOGIN SYSTEM =====
+
+const loginScreen = document.getElementById("loginScreen");
+const gameContainer = document.getElementById("gameContainer");
+
+const googleLoginButton = document.getElementById("googleLoginButton");
+const guestLoginButton = document.getElementById("guestLoginButton");
+const loginMessage = document.getElementById("loginMessage");
+
+let activeAccountType = null;
+let guestId = null;
+
+
+// ===== SAVE PLAYER PROGRESS =====
+
+async function saveProgress(nextLevel) {
+    const progressData = {
+        currentLevel: nextLevel,
+        completedLevels: completedLevels
+    };
+
+    try {
+        if (activeAccountType === "guest") {
+            localStorage.setItem(
+                "bounceBreakProgress_" + guestId,
+                JSON.stringify(progressData)
+            );
+        }
+
+        else if (activeAccountType === "google" && auth.currentUser) {
+            await setDoc(
+                doc(db, "users", auth.currentUser.uid),
+                {
+                    ...progressData,
+                    updatedAt: new Date().toISOString()
+                },
+                { merge: true }
+            );
+        }
+
+        console.log("Progress saved successfully!");
+
+    } catch (error) {
+        console.error("Progress save error:", error);
+    }
+}
+
+
+// ===== OPEN GAME =====
+
+function openGame() {
+    loginScreen.style.display = "none";
+    gameContainer.style.display = "block";
+
+    updateLevelProgress();
+    drawGame();
+}
+
+
+// ===== GUEST LOGIN =====
+
+guestLoginButton.addEventListener("click", function() {
+    try {
+        activeAccountType = "guest";
+
+        guestId = localStorage.getItem("bounceBreakGuestId");
+
+        if (!guestId) {
+            guestId = "guest_" + Date.now();
+            localStorage.setItem("bounceBreakGuestId", guestId);
+        }
+
+        const savedProgress = localStorage.getItem(
+            "bounceBreakProgress_" + guestId
+        );
+
+        if (savedProgress) {
+            const data = JSON.parse(savedProgress);
+
+            currentLevel = data.currentLevel || 1;
+            completedLevels = data.completedLevels || [];
+
+        } else {
+            currentLevel = 1;
+            completedLevels = [];
+        }
+
+        openGame();
+
+    } catch (error) {
+        loginMessage.textContent = "Unable to load guest progress.";
+        console.error(error);
+    }
+});
+
+
+// ===== GOOGLE LOGIN =====
+
+googleLoginButton.addEventListener("click", async function() {
+    try {
+        loginMessage.textContent = "Connecting to Google...";
+
+        const result = await signInWithPopup(auth, googleProvider);
+        const user = result.user;
+
+        activeAccountType = "google";
+
+        const userRef = doc(db, "users", user.uid);
+        const userSnapshot = await getDoc(userRef);
+
+        if (userSnapshot.exists()) {
+            const data = userSnapshot.data();
+
+            currentLevel = data.currentLevel || 1;
+            completedLevels = data.completedLevels || [];
+
+        } else {
+            currentLevel = 1;
+            completedLevels = [];
+        }
+
+        openGame();
+
+    } catch (error) {
+        loginMessage.textContent = error.message;
+        console.error("Google login error:", error);
+    }
+});
+
+// ===== LOGOUT =====
+
+const logoutButton = document.getElementById("logoutButton");
+
+logoutButton.addEventListener("click", async function() {
+    try {
+        if (activeAccountType === "google") {
+            await signOut(auth);
+        }
+
+        activeAccountType = null;
+
+        gameContainer.style.display = "none";
+        loginScreen.style.display = "flex";
+
+        loginMessage.textContent = "";
+
+        console.log("Logged out successfully!");
+
+    } catch (error) {
+        console.error("Logout error:", error);
+    }
+});
+
 
 let levelHits = 0;
 let levelTarget = LEVEL_TARGET;
@@ -320,36 +509,6 @@ function spawnNewBlocks() {
 
 
 
-// Draw blocks
-function drawBlocks() {
-    blocks.forEach(function(block) {
-        if (block.health <= 0) {
-            return;
-        }
-
-        const gap = 2;
-
-        ctx.fillStyle = "#f97316";
-
-        ctx.fillRect(
-            block.x + gap,
-            block.y + gap,
-            block.width - gap * 2,
-            block.height - gap * 2
-        );
-
-        ctx.fillStyle = "white";
-        ctx.font = "bold 18px Arial";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-
-        ctx.fillText(
-            block.health,
-            block.x + block.width / 2,
-            block.y + block.height / 2
-        );
-    });
-}
 
 
 
@@ -552,9 +711,18 @@ function completeLevel() {
 
     levelCompleted = true;
     playLevelCompleteSound();
+
+    // Save completed level
+    if (!completedLevels.includes(currentLevel)) {
+        completedLevels.push(currentLevel);
+    }
+
+    // Save next level
+    saveProgress(currentLevel + 1);
+
     // Remove all blocks when level is completed
-blocks = [];
-blockQueue = [];
+    blocks = [];
+    blockQueue = [];
 
     isVolleyActive = false;
     isDraggingAim = false;
@@ -1001,7 +1169,7 @@ if (nextLevelButton) {
         }
 
         currentLevel++;
-
+updateLevelProgress();
         resetGame();
     });
 }
