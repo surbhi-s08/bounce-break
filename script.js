@@ -35,12 +35,18 @@ const MIN_BLOCK_VALUE = 20;
 const MAX_BLOCK_VALUE = 50 ;
 
 // Game variables
+// Game variables
 let score = 0;
+
 let ballCount = 30;
+let permanentBallCount = 30;
+let halfwayRewardGiven = false;
+
 let currentLevel = 1;
 let completedLevels = [];
+
 let levelHits = 0;
-let levelTarget = LEVEL_TARGET * Math.pow(2, currentLevel - 1);
+let levelTarget = LEVEL_TARGET;
 // Get maximum block value according to level
 function getMaxBlockValue(level) {
     return 50 + Math.floor((level - 1) / 5) * 50;
@@ -498,10 +504,19 @@ function checkBlockCollision(ball, previousX, previousY) {
         if (scoreElement) {
             scoreElement.textContent = score;
         }
+levelHits++;
 
-        levelHits++;
+if (
+    !halfwayRewardGiven &&
+    levelHits >= levelTarget * 0.5
+) {
+    permanentBallCount += 5;
+    ballCount = permanentBallCount;
 
-        updateLevelProgress();
+    halfwayRewardGiven = true;
+}
+
+updateLevelProgress();
 
         // Bounce from top
         if (previousY + ballRadius <= block.y) {
@@ -714,12 +729,12 @@ function drawGame() {
 // Reset game
 function resetGame() {
     score = 0;
-    ballCount = 30;
+    ballCount = permanentBallCount;
 
     levelHits = 0;
-    levelTarget = LEVEL_TARGET * Math.pow(2, currentLevel - 1);
-    levelCompleted = false;
-
+levelTarget = LEVEL_TARGET * Math.pow(2, currentLevel - 1);
+levelCompleted = false;
+halfwayRewardGiven = false;
     balls = [];
 
     shotSpeedX = 0;
