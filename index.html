@@ -1,68 +1,126 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Bounce Break</title>
 
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <div class="game-container" id="gameContainer">
-        <button id="logoutButton">Logout</button>
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen">
 
         <h1>Bounce Break</h1>
 
+        <p>Welcome! Ready to play?</p>
+
+        <button id="googleLoginButton">
+            Continue with Google
+        </button>
+
+        <button id="guestLoginButton">
+            Continue as Guest
+        </button>
+
+        <p id="loginMessage"></p>
+
+    </div>
+
+
+    <!-- HOME SCREEN -->
+    <div id="homeScreen">
+
+        <h1>Bounce Break</h1>
+
+        <button id="continueButton">
+            Continue Playing
+            <span id="currentLevelText">Level 1</span>
+        </button>
+
+        <button id="restartLevelButton">
+            Restart Level
+        </button>
+
+        <button id="logoutButton">
+            Logout
+        </button>
+
+    </div>
+
+
+    <!-- GAME CONTAINER -->
+    <div class="game-container" id="gameContainer">
+
+        <h1>Bounce Break</h1>
+
+
+        <!-- SCORE -->
         <div class="game-info">
-            <p>Score: <span id="score">0</span></p>
-            
+
+            <p>
+                Score:
+                <span id="score">0</span>
+            </p>
+
         </div>
 
-<div id="levelInfo">
-    <h3 id="levelName">Level 1</h3>
 
-    <p>
-        Progress:
-        <span id="levelProgress">0 / 90</span>
-    </p>
+        <!-- LEVEL INFORMATION -->
+        <div id="levelInfo">
 
-    <div id="progressContainer">
-        <div id="progressBar"></div>
+            <h3 id="levelName">Level 1</h3>
+
+            <p>
+                Progress:
+                <span id="levelProgress">0 / 90</span>
+            </p>
+
+            <div id="progressContainer">
+                <div id="progressBar"></div>
+            </div>
+
+        </div>
+
+
+        <!-- GAME CANVAS -->
+        <canvas
+            id="gameCanvas"
+            width="400"
+            height="600">
+        </canvas>
+
+
+        <!-- LEVEL COMPLETE SCREEN -->
+        <div id="levelCompleteScreen">
+
+            <h2>Level Completed!</h2>
+
+            <p>Great job!</p>
+
+            <button id="nextLevelButton">
+                Next Level
+            </button>
+
+        </div>
+
+
+        <!-- START GAME BUTTON -->
+        <button id="startButton">
+            Start Game
+        </button>
+
     </div>
-</div>
 
 
-        <canvas id="gameCanvas" width="400" height="600"></canvas>
-
-<div id="levelCompleteScreen">
-    <h2>Level Completed!</h2>
-    <p>Great job!</p>
-    <button id="nextLevelButton">Next Level</button>
-</div>
-
-
-        <button id="startButton">Start Game</button>
-
-    </div>
-
+    <!-- JAVASCRIPT -->
     <script type="module" src="script.js"></script>
 
 </body>
 
-<div id="loginScreen">
-    <h1>Bounce Break</h1>
-    <p>Welcome! Ready to play?</p>
-
-    <button id="googleLoginButton">
-        Continue with Google
-    </button>
-
-    <button id="guestLoginButton">
-        Continue as Guest
-    </button>
-
-    <p id="loginMessage"></p>
-</div>
 </html>

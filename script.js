@@ -87,7 +87,12 @@ let completedLevels = [];
 
 const loginScreen = document.getElementById("loginScreen");
 const gameContainer = document.getElementById("gameContainer");
+const homeScreen = document.getElementById("homeScreen");
 
+const continueButton = document.getElementById("continueButton");
+const restartLevelButton = document.getElementById("restartLevelButton");
+
+const currentLevelText = document.getElementById("currentLevelText");
 const googleLoginButton = document.getElementById("googleLoginButton");
 const guestLoginButton = document.getElementById("guestLoginButton");
 const loginMessage = document.getElementById("loginMessage");
@@ -100,9 +105,10 @@ let guestId = null;
 
 async function saveProgress(nextLevel) {
     const progressData = {
-        currentLevel: nextLevel,
-        completedLevels: completedLevels
-    };
+    currentLevel: nextLevel,
+    completedLevels: completedLevels,
+    permanentBallCount: permanentBallCount
+};
 
     try {
         if (activeAccountType === "guest") {
@@ -133,13 +139,38 @@ async function saveProgress(nextLevel) {
 
 // ===== OPEN GAME =====
 
+
 function openGame() {
     loginScreen.style.display = "none";
+    gameContainer.style.display = "none";
+
+    homeScreen.style.display = "flex";
+
+    currentLevelText.textContent = "Level " + currentLevel;
+}
+
+ // ===== HOME SCREEN BUTTONS =====
+
+// Continue Playing
+continueButton.addEventListener("click", function() {
+    homeScreen.style.display = "none";
     gameContainer.style.display = "block";
+console.log("Level before Continue:", currentLevel);
+    resetGame();
+});
+
+
+// Restart Current Level
+restartLevelButton.addEventListener("click", function() {
+    homeScreen.style.display = "none";
+    gameContainer.style.display = "block";
+
+    // Restart current level gameplay
+    resetGame();
 
     updateLevelProgress();
     drawGame();
-}
+});
 
 
 // ===== GUEST LOGIN =====
@@ -164,6 +195,7 @@ guestLoginButton.addEventListener("click", function() {
 
             currentLevel = data.currentLevel || 1;
             completedLevels = data.completedLevels || [];
+            console.log("Level loaded from Firebase:", currentLevel);
 
         } else {
             currentLevel = 1;
@@ -196,8 +228,8 @@ googleLoginButton.addEventListener("click", async function() {
         if (userSnapshot.exists()) {
             const data = userSnapshot.data();
 
-            currentLevel = data.currentLevel || 1;
-            completedLevels = data.completedLevels || [];
+            permanentBallCount = data.permanentBallCount || 
+    (30 + completedLevels.length * 5);
 
         } else {
             currentLevel = 1;
@@ -224,8 +256,9 @@ logoutButton.addEventListener("click", async function() {
 
         activeAccountType = null;
 
-        gameContainer.style.display = "none";
-        loginScreen.style.display = "flex";
+homeScreen.style.display = "none";
+gameContainer.style.display = "none";
+loginScreen.style.display = "flex";
 
         loginMessage.textContent = "";
 
@@ -1112,8 +1145,17 @@ function drawGame() {
 
 // Reset game
 function resetGame() {
-    score = 0;
-    ballCount = permanentBallCount;
+   score = 0;
+
+// Set balls according to current level
+permanentBallCount = 30 + (currentLevel - 1) * 5;
+
+ballCount = permanentBallCount;
+
+// Debug
+console.log("Current Level:", currentLevel);
+console.log("Permanent Ball Count:", permanentBallCount);
+console.log("Ball Count:", ballCount);
 
     levelHits = 0;
 levelTarget = LEVEL_TARGET * Math.pow(2, currentLevel - 1);
@@ -1177,8 +1219,7 @@ updateLevelProgress();
 
 // Initial setup
 createBlocks();
-updateLevelProgress();
-drawGame();
+resetGame();
 
 
 // Game animation loop
