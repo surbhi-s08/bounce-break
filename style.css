@@ -404,3 +404,6 @@ h1 {
 
     cursor: pointer;
 }
+#gameCanvas {
+    touch-action: none;
+}
