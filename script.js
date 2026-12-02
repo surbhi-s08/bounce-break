@@ -223,9 +223,59 @@ function drawBlocks() {
 }
 
 
-// Draw balls
+
+// Draw colourful blocks
+function drawBlocks() {
+    const blockColors = [
+        "#2892c0", // Blue
+        "#37a760", // Green
+        "#f3b312", // Yellow
+        "#f745a1", // Pink
+        "#8d6fea", // Purple
+        "#f9662c", // Red
+        "#2ca494"  // Teal
+    ];
+
+    blocks.forEach(function(block, index) {
+        if (block.health <= 0) {
+            return;
+        }
+
+        const gap = 2;
+        const color = blockColors[index % blockColors.length];
+
+        ctx.fillStyle = color;
+
+        ctx.fillRect(
+            block.x + gap,
+            block.y + gap,
+            block.width - gap * 2,
+            block.height - gap * 2
+        );
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 18px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillText(
+            block.health,
+            block.x + block.width / 2,
+            block.y + block.height / 2
+        );
+    });
+}
+
+
+
+
+// Draw moving balls
 function drawBalls() {
     balls.forEach(function(ball) {
+        if (!ball) {
+            return;
+        }
+
         ctx.beginPath();
 
         ctx.arc(
