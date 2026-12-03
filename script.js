@@ -146,6 +146,7 @@ function openGame() {
     gameContainer.style.display = "none";
     homeScreen.style.display = "flex";
 
+    resetGame();
     gameStarted = false;
 
     currentLevelText.textContent = "Level " + currentLevel;
@@ -297,7 +298,10 @@ let levelHits = 0;
 let levelTarget = LEVEL_TARGET;
 // Get maximum block value according to level
 function getMaxBlockValue(level) {
-    return 50 + Math.floor((level - 1) / 5) * 50;
+    return 50 + Math.floor((level - 1) / 3) * 50;
+}
+function getMinBlockValue(level) {
+    return 20 + Math.floor((level - 1) / 3) * 20;
 }
 let levelCompleted = false;
 
@@ -465,22 +469,26 @@ function generateBlockValue() {
 
 
 function generateBlockValues() {
-    const maxBlockValue = getMaxBlockValue(currentLevel);
-const maxUnits = Math.floor(maxBlockValue / MIN_BLOCK_VALUE);
 
-const targetUnits = levelTarget / MIN_BLOCK_VALUE;
+    const minUnits = getMinBlockValue(currentLevel) / 10;
+    const maxUnits = getMaxBlockValue(currentLevel) / 10;
 
-const blockCount = Math.max(
-    16,
-    Math.ceil(targetUnits / maxUnits)
-);
-    // Start with 16 blocks, each worth 20
-    const values = Array(blockCount).fill(1);
+    const targetUnits = levelTarget / 10;
 
-    // Total units needed: 1000 / 20 = 50
-    // Already have 16 units, so add 34 more
-let remainingUnits = targetUnits - blockCount;
+    // Calculate average value for current level
+    const averageUnits = (minUnits + maxUnits) / 2;
+
+    const blockCount = Math.ceil(targetUnits / averageUnits);
+
+    // Start with minimum value
+    const values = Array(blockCount).fill(minUnits);
+
+    let remainingUnits =
+        targetUnits - (blockCount * minUnits);
+
+    // Distribute remaining value randomly
     while (remainingUnits > 0) {
+
         const availableIndexes = [];
 
         for (let i = 0; i < values.length; i++) {
@@ -502,12 +510,16 @@ let remainingUnits = targetUnits - blockCount;
         remainingUnits--;
     }
 
-    // Each block value is 20 to 100
-    // Total of all block values = exactly 1000
-    return values.map(function(value) {
-        return value * 20;
+    const finalValues = values.map(function(value) {
+        return value * 10;
     });
+
+    console.log("Generated Block Values:", finalValues);
+    console.log("Total Block Value:", finalValues.reduce((a, b) => a + b, 0));
+
+    return finalValues;
 }
+
 
 
 function createBlocks() {
@@ -1217,7 +1229,7 @@ console.log("Permanent Ball Count:", permanentBallCount);
 console.log("Ball Count:", ballCount);
 
     levelHits = 0;
-levelTarget = LEVEL_TARGET * Math.pow(2, currentLevel - 1);
+levelTarget = LEVEL_TARGET * currentLevel;
 levelCompleted = false;
 halfwayRewardGiven = false;
     balls = [];
