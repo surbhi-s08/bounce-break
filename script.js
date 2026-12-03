@@ -156,7 +156,9 @@ continueButton.addEventListener("click", function() {
     homeScreen.style.display = "none";
     gameContainer.style.display = "block";
 console.log("Level before Continue:", currentLevel);
-    resetGame();
+unlockAudio();    
+resetGame();
+
 });
 
 
@@ -195,11 +197,14 @@ guestLoginButton.addEventListener("click", function() {
 
             currentLevel = data.currentLevel || 1;
             completedLevels = data.completedLevels || [];
+            permanentBallCount = data.permanentBallCount ||
+    (30 + completedLevels.length * 5);
             console.log("Level loaded from Firebase:", currentLevel);
 
         } else {
             currentLevel = 1;
             completedLevels = [];
+            permanentBallCount = 30;
         }
 
         openGame();
@@ -225,18 +230,27 @@ googleLoginButton.addEventListener("click", async function() {
         const userRef = doc(db, "users", user.uid);
         const userSnapshot = await getDoc(userRef);
 
-        if (userSnapshot.exists()) {
-            const data = userSnapshot.data();
+       if (userSnapshot.exists()) {
+    const data = userSnapshot.data();
 
-            permanentBallCount = data.permanentBallCount || 
-    (30 + completedLevels.length * 5);
+    // Restore saved game progress
+    currentLevel = Number(data.currentLevel) || 1;
 
-        } else {
-            currentLevel = 1;
-            completedLevels = [];
-        }
+    completedLevels = Array.isArray(data.completedLevels)
+        ? data.completedLevels
+        : [];
 
-        openGame();
+    permanentBallCount = Number(data.permanentBallCount) ||
+        (30 + completedLevels.length * 5);
+
+} else {
+    // New Google user
+    currentLevel = 1;
+    completedLevels = [];
+    permanentBallCount = 30;
+}
+
+openGame();
 
     } catch (error) {
         loginMessage.textContent = error.message;
@@ -1147,11 +1161,8 @@ function drawGame() {
 function resetGame() {
    score = 0;
 
-// Set balls according to current level
-permanentBallCount = 30 + (currentLevel - 1) * 5;
-
+// Use saved permanent ball count
 ballCount = permanentBallCount;
-
 // Debug
 console.log("Current Level:", currentLevel);
 console.log("Permanent Ball Count:", permanentBallCount);
