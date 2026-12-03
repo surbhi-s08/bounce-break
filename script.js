@@ -66,7 +66,7 @@ const ballRadius = 8;
 
 const bottomLine = 500;
 
-const LEVEL_TARGET = 1000;
+const LEVEL_TARGET = 500;
 const MIN_BLOCK_VALUE = 20;
 const MAX_BLOCK_VALUE = 50 ;
 
