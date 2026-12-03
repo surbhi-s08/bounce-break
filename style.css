@@ -407,3 +407,41 @@ h1 {
 #gameCanvas {
     touch-action: none;
 }
+/* GAME CONTROLS */
+.game-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 8px auto;
+}
+
+/* START BUTTON */
+#startButton {
+    margin: 0;
+}
+
+/* RECALL BUTTON */
+#recallButton {
+    background-color: #f59e0b;
+    color: #101827;
+    padding: 10px 18px;
+    font-size: 15px;
+    margin: 0;
+}
+
+#recallButton:hover {
+    background-color: #fbbf24;
+}
+
+/* MOBILE RESPONSIVE */
+@media (max-width: 400px) {
+    .game-controls {
+        gap: 8px;
+    }
+
+    .game-controls button {
+        padding: 9px 12px;
+        font-size: 13px;
+    }
+}

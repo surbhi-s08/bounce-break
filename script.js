@@ -37,6 +37,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const startButton = document.getElementById("startButton");
+const recallButton = document.getElementById("recallButton");
 const nextLevelButton = document.getElementById("nextLevelButton");
 
 const scoreElement = document.getElementById("score");
@@ -305,6 +306,7 @@ let gameOver = false;
 
 let isDraggingAim = false;
 let isVolleyActive = false;
+let isRecallingBalls = false;
 
 let aimX = launcherX;
 let aimY = launcherY - 100;
@@ -1025,11 +1027,46 @@ function updateOneBall(ball) {
 
 
 // Update all balls
-
+// Update all balls
 function updateBalls() {
+
+    // Fast recall animation
+    if (isRecallingBalls) {
+
+        const recallSpeed = 24;
+
+        for (let i = balls.length - 1; i >= 0; i--) {
+
+            const ball = balls[i];
+
+            if (!ball) {
+                balls.splice(i, 1);
+                continue;
+            }
+
+            const dx = launcherX - ball.x;
+            const dy = launcherY - ball.y;
+
+            const distance = Math.hypot(dx, dy);
+
+            if (distance <= recallSpeed) {
+
+                balls.splice(i, 1);
+
+            } else {
+
+                ball.x += (dx / distance) * recallSpeed;
+                ball.y += (dy / distance) * recallSpeed;
+
+            }
+        }
+
+        return;
+    }
+
+    // Normal ball movement
     for (let i = balls.length - 1; i >= 0; i--) {
 
-        // Remove invalid ball entries
         if (!balls[i]) {
             balls.splice(i, 1);
             continue;
@@ -1074,7 +1111,10 @@ function moveBlocksDown() {
 
 // Finish volley
 function finishVolley() {
+
     isVolleyActive = false;
+    isRecallingBalls = false;
+
     balls = [];
 
     if (levelCompleted) {
@@ -1210,6 +1250,36 @@ startButton.addEventListener("click", function() {
     unlockAudio();
     resetGame();
 });
+
+// Recall all balls and finish the current turn
+function recallBalls() {
+
+    if (
+        !gameStarted ||
+        gameOver ||
+        levelCompleted ||
+        !isVolleyActive ||
+        isRecallingBalls
+    ) {
+        return;
+    }
+
+    // Start fast recall animation
+    isRecallingBalls = true;
+
+    // Cancel remaining ball launches
+    ballsLaunched = ballCount;
+    launchTimer = 0;
+
+    // Stop aiming
+    isDraggingAim = false;
+}
+
+
+// Recall button click
+if (recallButton) {
+    recallButton.addEventListener("click", recallBalls);
+}
 
 
 
