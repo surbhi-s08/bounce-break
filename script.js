@@ -38,6 +38,7 @@ const ctx = canvas.getContext("2d");
 
 const startButton = document.getElementById("startButton");
 const recallButton = document.getElementById("recallButton");
+const backButton = document.getElementById("backButton");
 const nextLevelButton = document.getElementById("nextLevelButton");
 
 const scoreElement = document.getElementById("score");
@@ -140,26 +141,36 @@ async function saveProgress(nextLevel) {
 
 // ===== OPEN GAME =====
 
-
 function openGame() {
     loginScreen.style.display = "none";
     gameContainer.style.display = "none";
-
     homeScreen.style.display = "flex";
+
+    gameStarted = false;
 
     currentLevelText.textContent = "Level " + currentLevel;
 }
-
  // ===== HOME SCREEN BUTTONS =====
+
+backButton.addEventListener("click", function() {
+    gameStarted = false;
+    isDraggingAim = false;
+
+    gameContainer.style.display = "none";
+    homeScreen.style.display = "flex";
+
+    currentLevelText.textContent = "Level " + currentLevel;
+});
 
 // Continue Playing
 continueButton.addEventListener("click", function() {
     homeScreen.style.display = "none";
     gameContainer.style.display = "block";
-console.log("Level before Continue:", currentLevel);
-unlockAudio();    
-resetGame();
 
+    unlockAudio();
+
+    gameStarted = true;
+    drawGame();
 });
 
 
@@ -167,10 +178,7 @@ resetGame();
 restartLevelButton.addEventListener("click", function() {
     homeScreen.style.display = "none";
     gameContainer.style.display = "block";
-
-    // Restart current level gameplay
     resetGame();
-
     updateLevelProgress();
     drawGame();
 });
@@ -1219,6 +1227,7 @@ halfwayRewardGiven = false;
 
     isDraggingAim = false;
     isVolleyActive = false;
+    isRecallingBalls = false;
 
     ballsLaunched = 0;
     launchTimer = 0;
@@ -1237,7 +1246,7 @@ halfwayRewardGiven = false;
         levelCompleteScreen.style.display = "none";
     }
 
-    startButton.textContent = "Game Started";
+    startButton.textContent = "Restart";
 
     createBlocks();
     updateLevelProgress();

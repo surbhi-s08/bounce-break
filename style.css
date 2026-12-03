@@ -445,3 +445,17 @@ h1 {
         font-size: 13px;
     }
 }
+#backButton {
+    background: #dc2626;
+    color: white;
+    padding: 5px 10px;
+    font-size: 28px;
+    line-height: 0;
+    border: 2px solid #ef4444;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#backButton:hover {
+    background-color: #b91c1c;
+}
